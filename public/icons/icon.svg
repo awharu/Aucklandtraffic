@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <!-- Blue Background Circle -->
+  <circle cx="256" cy="256" r="240" fill="#1e40af"/>
+  
+  <!-- White Traffic Light -->
+  <rect x="220" y="120" width="72" height="200" rx="12" fill="white"/>
+  
+  <!-- Traffic Light Circles -->
+  <circle cx="256" cy="160" r="20" fill="#ef4444"/> <!-- Red -->
+  <circle cx="256" cy="220" r="20" fill="#fbbf24"/> <!-- Yellow -->
+  <circle cx="256" cy="280" r="20" fill="#22c55e"/> <!-- Green -->
+  
+  <!-- Road Lines -->
+  <rect x="100" y="360" width="80" height="12" fill="white"/>
+  <rect x="216" y="360" width="80" height="12" fill="white"/>
+  <rect x="332" y="360" width="80" height="12" fill="white"/>
+  
+  <!-- Car Icons -->
+  <g transform="translate(140, 380)">
+    <rect width="40" height="24" rx="4" fill="white"/>
+    <rect x="8" y="4" width="24" height="10" fill="#1e40af"/>
+  </g>
+  
+  <g transform="translate(280, 380)">
+    <rect width="40" height="24" rx="4" fill="white"/>
+    <rect x="8" y="4" width="24" height="10" fill="#1e40af"/>
+  </g>
+</svg>

@@ -8,6 +8,8 @@ import Home from "./pages/home";
 import Landing from "./pages/landing";
 import Settings from "./pages/settings";
 import NotFound from "@/pages/not-found";
+import PWAInstallPrompt from "@/components/pwa-install-prompt";
+import OfflineIndicator from "@/components/offline-indicator";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -37,6 +39,8 @@ function App() {
       <TooltipProvider>
         <Toaster />
         <Router />
+        <PWAInstallPrompt />
+        <OfflineIndicator />
       </TooltipProvider>
     </QueryClientProvider>
   );
