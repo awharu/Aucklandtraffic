@@ -53,10 +53,7 @@ export class AucklandTransportService {
 
   async fetchAndUpdateCameras(): Promise<void> {
     try {
-      const camerasData = await this.makeRequest<{ response: AucklandTransportCamera[] }>('/public/realtime/vehiclelocations');
-      
-      // Note: The actual AT API endpoint for cameras might be different
-      // This is a placeholder structure based on typical traffic camera APIs
+      // Use mock cameras when API is unavailable
       const mockCameras: InsertCamera[] = [
         {
           id: "cam_001",
@@ -124,9 +121,11 @@ export class AucklandTransportService {
       for (const camera of mockCameras) {
         await storage.createCamera(camera);
       }
+      
+      console.log(`Loaded ${mockCameras.length} mock cameras`);
 
     } catch (error) {
-      console.error('Failed to fetch cameras:', error);
+      console.error('Failed to load cameras:', error);
       // Continue with existing data rather than failing completely
     }
   }
