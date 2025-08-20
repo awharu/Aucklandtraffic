@@ -74,6 +74,41 @@ export const userPreferences = pgTable("user_preferences", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Push notification subscriptions
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  lastUsed: timestamp("last_used").defaultNow(),
+});
+
+// Route alert preferences  
+export const routeAlertPreferences = pgTable("route_alert_preferences", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  routeName: text("route_name").notNull(), // e.g., "Morning Commute"
+  motorways: text().array().notNull(), // e.g., ["SH1N", "SH16"]
+  enabled: boolean("enabled").notNull().default(true),
+  severityFilter: text().array().default(sql`ARRAY['medium', 'high', 'critical']::text[]`), // minimum severity levels
+  notificationTimes: jsonb("notification_times"), // optional: time windows for notifications
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Notification history
+export const notificationHistory = pgTable("notification_history", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  alertId: varchar("alert_id").notNull().references(() => alerts.id),
+  routePreferenceId: varchar("route_preference_id").references(() => routeAlertPreferences.id),
+  sentAt: timestamp("sent_at").defaultNow(),
+  status: text("status").notNull(), // sent, failed, clicked
+  clickedAt: timestamp("clicked_at"),
+});
+
 export const insertCameraSchema = createInsertSchema(cameras).omit({
   lastUpdated: true,
 });
@@ -93,13 +128,36 @@ export const insertUserPreferencesSchema = createInsertSchema(userPreferences).o
   updatedAt: true,
 });
 
+export const insertPushSubscriptionSchema = createInsertSchema(pushSubscriptions).omit({
+  id: true,
+  createdAt: true,
+  lastUsed: true,
+});
+
+export const insertRouteAlertPreferenceSchema = createInsertSchema(routeAlertPreferences).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertNotificationHistorySchema = createInsertSchema(notificationHistory).omit({
+  id: true,
+  sentAt: true,
+});
+
 export type Camera = typeof cameras.$inferSelect;
 export type Alert = typeof alerts.$inferSelect;
 export type MotorwayStatus = typeof motorwayStatus.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type UserPreferences = typeof userPreferences.$inferSelect;
+export type PushSubscription = typeof pushSubscriptions.$inferSelect;
+export type RouteAlertPreference = typeof routeAlertPreferences.$inferSelect;
+export type NotificationHistory = typeof notificationHistory.$inferSelect;
 export type UpsertUser = typeof users.$inferInsert;
 export type InsertCamera = z.infer<typeof insertCameraSchema>;
 export type InsertAlert = z.infer<typeof insertAlertSchema>;
 export type InsertMotorwayStatus = z.infer<typeof insertMotorwayStatusSchema>;
 export type InsertUserPreferences = z.infer<typeof insertUserPreferencesSchema>;
+export type InsertPushSubscription = z.infer<typeof insertPushSubscriptionSchema>;
+export type InsertRouteAlertPreference = z.infer<typeof insertRouteAlertPreferenceSchema>;
+export type InsertNotificationHistory = z.infer<typeof insertNotificationHistorySchema>;

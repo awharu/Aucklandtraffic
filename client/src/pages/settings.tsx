@@ -13,6 +13,7 @@ import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ArrowLeft, Save, LogOut, User as UserIcon, Bell, Palette, RefreshCw } from "lucide-react";
 import { Link } from "wouter";
+import RouteAlertSettings from "@/components/route-alert-settings";
 import type { UserPreferences, User } from "@shared/schema";
 
 export default function Settings() {
@@ -296,8 +297,11 @@ export default function Settings() {
           </CardContent>
         </Card>
 
+        {/* Route Alert Settings */}
+        <RouteAlertSettings />
+
         {/* Save Button */}
-        <div className="flex justify-end">
+        <div className="flex justify-end mt-6">
           <Button
             onClick={handleSave}
             disabled={savePreferencesMutation.isPending}

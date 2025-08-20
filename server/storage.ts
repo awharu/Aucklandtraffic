@@ -9,11 +9,20 @@ import {
   type UpsertUser,
   type UserPreferences,
   type InsertUserPreferences,
+  type PushSubscription,
+  type InsertPushSubscription,
+  type RouteAlertPreference,
+  type InsertRouteAlertPreference,
+  type NotificationHistory,
+  type InsertNotificationHistory,
   cameras,
   alerts,
   motorwayStatus,
   users,
-  userPreferences
+  userPreferences,
+  pushSubscriptions,
+  routeAlertPreferences,
+  notificationHistory
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db } from "./db";
@@ -22,6 +31,7 @@ import { eq, and } from "drizzle-orm";
 export interface IStorage {
   // User operations
   getUser(id: string): Promise<User | undefined>;
+  getUsers(): Promise<User[]>;
   upsertUser(user: UpsertUser): Promise<User>;
   
   // User preferences
@@ -45,6 +55,24 @@ export interface IStorage {
   getMotorwayStatuses(): Promise<MotorwayStatus[]>;
   getMotorwayStatus(code: string): Promise<MotorwayStatus | undefined>;
   updateMotorwayStatus(code: string, updates: Partial<MotorwayStatus>): Promise<void>;
+  
+  // Push Subscriptions
+  savePushSubscription(userId: string, subscription: InsertPushSubscription): Promise<PushSubscription>;
+  getUserPushSubscriptions(userId: string): Promise<PushSubscription[]>;
+  deletePushSubscription(endpoint: string): Promise<void>;
+  updatePushSubscriptionLastUsed(id: string): Promise<void>;
+  
+  // Route Alert Preferences
+  getUserRoutePreferences(userId: string): Promise<RouteAlertPreference[]>;
+  getRoutePreference(id: string): Promise<RouteAlertPreference | undefined>;
+  createRoutePreference(preference: InsertRouteAlertPreference): Promise<RouteAlertPreference>;
+  updateRoutePreference(id: string, updates: Partial<RouteAlertPreference>): Promise<RouteAlertPreference>;
+  deleteRoutePreference(id: string): Promise<void>;
+  
+  // Notification History
+  saveNotification(notification: InsertNotificationHistory): Promise<NotificationHistory>;
+  getUserNotificationHistory(userId: string, limit?: number): Promise<NotificationHistory[]>;
+  markNotificationClicked(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -52,6 +80,10 @@ export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
+  }
+
+  async getUsers(): Promise<User[]> {
+    return await db.select().from(users);
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
@@ -195,6 +227,107 @@ export class DatabaseStorage implements IStorage {
       .where(eq(motorwayStatus.code, code));
   }
   
+  // Push Subscriptions
+  async savePushSubscription(userId: string, subscription: InsertPushSubscription): Promise<PushSubscription> {
+    const [sub] = await db
+      .insert(pushSubscriptions)
+      .values({ ...subscription, userId })
+      .onConflictDoUpdate({
+        target: pushSubscriptions.endpoint,
+        set: {
+          p256dh: subscription.p256dh,
+          auth: subscription.auth,
+          lastUsed: new Date(),
+        },
+      })
+      .returning();
+    return sub;
+  }
+
+  async getUserPushSubscriptions(userId: string): Promise<PushSubscription[]> {
+    return await db
+      .select()
+      .from(pushSubscriptions)
+      .where(eq(pushSubscriptions.userId, userId));
+  }
+
+  async deletePushSubscription(endpoint: string): Promise<void> {
+    await db
+      .delete(pushSubscriptions)
+      .where(eq(pushSubscriptions.endpoint, endpoint));
+  }
+
+  async updatePushSubscriptionLastUsed(id: string): Promise<void> {
+    await db
+      .update(pushSubscriptions)
+      .set({ lastUsed: new Date() })
+      .where(eq(pushSubscriptions.id, id));
+  }
+
+  // Route Alert Preferences
+  async getUserRoutePreferences(userId: string): Promise<RouteAlertPreference[]> {
+    return await db
+      .select()
+      .from(routeAlertPreferences)
+      .where(eq(routeAlertPreferences.userId, userId));
+  }
+
+  async getRoutePreference(id: string): Promise<RouteAlertPreference | undefined> {
+    const [pref] = await db
+      .select()
+      .from(routeAlertPreferences)
+      .where(eq(routeAlertPreferences.id, id));
+    return pref;
+  }
+
+  async createRoutePreference(preference: InsertRouteAlertPreference): Promise<RouteAlertPreference> {
+    const [pref] = await db
+      .insert(routeAlertPreferences)
+      .values(preference)
+      .returning();
+    return pref;
+  }
+
+  async updateRoutePreference(id: string, updates: Partial<RouteAlertPreference>): Promise<RouteAlertPreference> {
+    const [pref] = await db
+      .update(routeAlertPreferences)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(routeAlertPreferences.id, id))
+      .returning();
+    return pref;
+  }
+
+  async deleteRoutePreference(id: string): Promise<void> {
+    await db
+      .delete(routeAlertPreferences)
+      .where(eq(routeAlertPreferences.id, id));
+  }
+
+  // Notification History
+  async saveNotification(notification: InsertNotificationHistory): Promise<NotificationHistory> {
+    const [notif] = await db
+      .insert(notificationHistory)
+      .values(notification)
+      .returning();
+    return notif;
+  }
+
+  async getUserNotificationHistory(userId: string, limit: number = 50): Promise<NotificationHistory[]> {
+    return await db
+      .select()
+      .from(notificationHistory)
+      .where(eq(notificationHistory.userId, userId))
+      .orderBy(notificationHistory.sentAt)
+      .limit(limit);
+  }
+
+  async markNotificationClicked(id: string): Promise<void> {
+    await db
+      .update(notificationHistory)
+      .set({ status: "clicked", clickedAt: new Date() })
+      .where(eq(notificationHistory.id, id));
+  }
+
   // Initialize default motorway statuses
   async initializeMotorways(): Promise<void> {
     const existingMotorways = await this.getMotorwayStatuses();

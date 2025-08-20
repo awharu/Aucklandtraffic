@@ -3,6 +3,8 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { aucklandTransportService } from "./services/auckland-transport";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import { pushNotificationService } from "./services/push-notification";
+import { insertPushSubscriptionSchema, insertRouteAlertPreferenceSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -143,6 +145,122 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating preferences:", error);
       res.status(500).json({ message: "Failed to update preferences" });
+    }
+  });
+
+  // Push notification routes
+  app.get('/api/push/vapid-key', (req, res) => {
+    res.json({ publicKey: pushNotificationService.getVapidPublicKey() });
+  });
+
+  app.post('/api/push/subscribe', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const subscription = insertPushSubscriptionSchema.parse(req.body);
+      const saved = await storage.savePushSubscription(userId, subscription);
+      res.json({ success: true, subscription: saved });
+    } catch (error) {
+      console.error("Error saving push subscription:", error);
+      res.status(500).json({ message: "Failed to save push subscription" });
+    }
+  });
+
+  app.delete('/api/push/unsubscribe', isAuthenticated, async (req: any, res) => {
+    try {
+      const { endpoint } = req.body;
+      await storage.deletePushSubscription(endpoint);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error removing push subscription:", error);
+      res.status(500).json({ message: "Failed to remove push subscription" });
+    }
+  });
+
+  app.post('/api/push/test', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      await pushNotificationService.sendTestNotification(userId);
+      res.json({ success: true, message: "Test notification sent" });
+    } catch (error) {
+      console.error("Error sending test notification:", error);
+      res.status(500).json({ message: "Failed to send test notification" });
+    }
+  });
+
+  // Route alert preference routes
+  app.get('/api/route-alerts', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const routes = await storage.getUserRoutePreferences(userId);
+      res.json(routes);
+    } catch (error) {
+      console.error("Error fetching route preferences:", error);
+      res.status(500).json({ message: "Failed to fetch route preferences" });
+    }
+  });
+
+  app.post('/api/route-alerts', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const preference = insertRouteAlertPreferenceSchema.parse({
+        ...req.body,
+        userId
+      });
+      const created = await storage.createRoutePreference(preference);
+      res.json(created);
+    } catch (error) {
+      console.error("Error creating route preference:", error);
+      res.status(500).json({ message: "Failed to create route preference" });
+    }
+  });
+
+  app.put('/api/route-alerts/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      
+      // Verify the route belongs to the user
+      const existing = await storage.getRoutePreference(id);
+      if (!existing || existing.userId !== userId) {
+        return res.status(404).json({ message: "Route not found" });
+      }
+
+      const updated = await storage.updateRoutePreference(id, req.body);
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating route preference:", error);
+      res.status(500).json({ message: "Failed to update route preference" });
+    }
+  });
+
+  app.delete('/api/route-alerts/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      
+      // Verify the route belongs to the user
+      const existing = await storage.getRoutePreference(id);
+      if (!existing || existing.userId !== userId) {
+        return res.status(404).json({ message: "Route not found" });
+      }
+
+      await storage.deleteRoutePreference(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting route preference:", error);
+      res.status(500).json({ message: "Failed to delete route preference" });
+    }
+  });
+
+  // Notification history
+  app.get('/api/notifications', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const notifications = await storage.getUserNotificationHistory(userId);
+      res.json(notifications);
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+      res.status(500).json({ message: "Failed to fetch notifications" });
     }
   });
 
