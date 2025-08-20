@@ -44,14 +44,30 @@ export default function CameraModal({ cameraId, isOpen, onClose }: CameraModalPr
             </Button>
           </div>
           
-          <div className="flex-1 flex items-center justify-center">
-            <div className="text-white text-center">
+          <div className="flex-1 flex items-center justify-center relative">
+            {camera.imageUrl ? (
+              <img
+                src={camera.imageUrl}
+                alt={`Traffic camera: ${camera.name}`}
+                className="max-w-full max-h-full object-contain"
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.style.display = 'none';
+                  const fallback = target.nextElementSibling;
+                  if (fallback) {
+                    fallback.classList.remove('hidden');
+                  }
+                }}
+                data-testid="image-modal-camera-feed"
+              />
+            ) : null}
+            <div className={`text-white text-center ${camera.imageUrl ? 'hidden' : ''}`}>
               <Camera className="h-24 w-24 mx-auto mb-4" />
               <p className="text-xl mb-2" data-testid="text-modal-camera-feed-title">
-                Full Screen Camera Feed
+                Camera Feed Unavailable
               </p>
               <p className="text-sm opacity-75" data-testid="text-modal-camera-feed-subtitle">
-                Real-time traffic monitoring
+                Unable to load camera image
               </p>
               {camera.status === "offline" && (
                 <p className="text-error mt-4" data-testid="text-modal-camera-offline">

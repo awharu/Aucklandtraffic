@@ -132,11 +132,28 @@ export default function CameraGrid({
                 data-testid={`card-camera-${camera.id}`}
               >
                 {/* Camera feed placeholder */}
-                <div className="aspect-video bg-gray-900 relative">
-                  <div className="absolute inset-0 flex items-center justify-center text-white">
+                <div className="aspect-video bg-gray-900 relative overflow-hidden">
+                  {camera.imageUrl ? (
+                    <img
+                      src={camera.imageUrl}
+                      alt={`Traffic camera: ${camera.name}`}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.style.display = 'none';
+                        const fallback = target.nextElementSibling;
+                        if (fallback) {
+                          fallback.classList.remove('hidden');
+                        }
+                      }}
+                      data-testid={`image-camera-feed-${camera.id}`}
+                    />
+                  ) : null}
+                  <div className={`absolute inset-0 flex items-center justify-center text-white ${camera.imageUrl ? 'hidden' : ''}`}>
                     <div className="text-center">
                       <Camera className="h-12 w-12 mx-auto mb-2" />
-                      <p className="text-sm" data-testid={`text-camera-feed-${camera.id}`}>Live Camera Feed</p>
+                      <p className="text-sm" data-testid={`text-camera-feed-${camera.id}`}>Camera Feed Unavailable</p>
                     </div>
                   </div>
                   {/* Status indicator */}
