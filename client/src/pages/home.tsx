@@ -25,7 +25,7 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-background-main">
+    <div className="min-h-screen bg-background-main pb-20">
       <Header
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -44,7 +44,7 @@ export default function Home() {
         <div className="grid lg:grid-cols-3 gap-6">
           {/* Map and content area */}
           <div className="lg:col-span-2">
-            {(!isMobile || activeView === "map") && (
+            {activeView === "map" && (
               <TrafficMap
                 selectedMotorway={selectedMotorway}
                 onCameraSelect={handleCameraSelect}
@@ -52,8 +52,8 @@ export default function Home() {
               />
             )}
             
-            {(!isMobile || activeView === "cameras") && (
-              <div className={isMobile ? "" : "mt-8"}>
+            {activeView === "cameras" && (
+              <div>
                 <CameraGrid
                   selectedMotorway={selectedMotorway}
                   searchQuery={searchQuery}
@@ -65,7 +65,7 @@ export default function Home() {
           </div>
 
           {/* Alerts panel */}
-          {(!isMobile || activeView === "alerts") && (
+          {activeView === "alerts" && (
             <div className="space-y-6">
               <AlertsPanel
                 selectedMotorway={selectedMotorway}
@@ -77,14 +77,12 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Mobile navigation */}
-      {isMobile && (
-        <MobileNav
-          activeView={activeView}
-          onViewChange={setActiveView}
-          data-testid="mobile-nav"
-        />
-      )}
+      {/* Bottom navigation toolbar */}
+      <MobileNav
+        activeView={activeView}
+        onViewChange={setActiveView}
+        data-testid="mobile-nav"
+      />
 
       {/* Camera modal */}
       <CameraModal
