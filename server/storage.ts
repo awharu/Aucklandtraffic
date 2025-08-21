@@ -26,7 +26,7 @@ import {
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db } from "./db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 
 export interface IStorage {
   // User operations
@@ -175,14 +175,16 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select()
       .from(alerts)
-      .where(eq(alerts.isActive, true));
+      .where(eq(alerts.isActive, true))
+      .orderBy(desc(alerts.startTime));
   }
 
   async getAlertsByMotorway(motorway: string): Promise<Alert[]> {
     return await db
       .select()
       .from(alerts)
-      .where(and(eq(alerts.motorway, motorway), eq(alerts.isActive, true)));
+      .where(and(eq(alerts.motorway, motorway), eq(alerts.isActive, true)))
+      .orderBy(desc(alerts.startTime));
   }
 
   async createAlert(insertAlert: InsertAlert): Promise<Alert> {
